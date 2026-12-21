@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wingsbox · Pedidos para llevar</title>
+<meta name="theme-color" content="#241b3c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --fondo:#241b3c; --panel:#2f2452; --panel2:#3a2d63; --linea:#473a73; --tinta:#ffffff; --suave:#bcb2d8; --marca:#f2517b; --boton:#e63c69; --boton-osc:#c92f58; --error:#ff9a9a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 Montserrat,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--fondo); color:var(--tinta); padding-bottom:84px; }
+  header { background:var(--fondo); border-bottom:1px solid var(--linea); padding:12px 16px; position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:14px; justify-content:center; }
+  header img { height:44px; width:auto; display:block; }
+  header .tit { display:none; font-weight:800; font-size:20px; letter-spacing:.5px; }
+  header .sub { margin:0; color:var(--suave); font-size:13px; max-width:230px; line-height:1.25; }
+  #aviso { margin:12px 16px 0; padding:10px 12px; border-radius:12px; background:#4a3a1d; border:1px solid #8a6a2a; color:#ffe2a8; display:none; max-width:900px; margin-left:auto; margin-right:auto; }
+  #aviso.visible { display:block; } #aviso.error { background:#4d2230; border-color:#9a3d55; color:#ffc9d3; }
+  #cats { display:flex; gap:8px; overflow-x:auto; padding:12px 16px; position:sticky; top:68px; background:var(--fondo); z-index:4; scrollbar-width:none; }
+  #cats::-webkit-scrollbar { display:none; }
+  #cats button { flex:none; border:1px solid var(--linea); background:transparent; color:var(--tinta); border-radius:999px; padding:8px 16px; font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+  #cats button.activa { background:var(--marca); border-color:var(--marca); color:#fff; font-weight:700; }
+  #lista { padding:0 16px 16px; max-width:900px; margin:0 auto; }
+  #lista h2 { font-size:22px; font-weight:800; margin:22px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--linea); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; cursor:pointer; text-align:left; padding:0; font:inherit; color:inherit; transition:transform .12s, border-color .12s; }
+  .card:hover { transform:translateY(-2px); border-color:var(--marca); }
+  .card img { width:100%; aspect-ratio:16/10; object-fit:cover; background:var(--panel2); }
+  .card .cuerpo { padding:12px 14px 14px; } .card h3 { margin:0 0 4px; font-size:16px; font-weight:700; }
+  .card p { margin:0 0 8px; color:var(--suave); font-size:13px; min-height:2.8em; }
+  .precio { font-weight:800; color:var(--marca); }
+  button.primario { background:var(--boton); color:#fff; border:0; border-radius:12px; padding:13px 16px; font:inherit; font-weight:700; cursor:pointer; }
+  button.primario:hover:not(:disabled) { background:var(--boton-osc); }
+  button.primario:disabled { background:#4a3f6b; color:#a99fc7; cursor:not-allowed; }
+  button.sec { background:transparent; color:var(--tinta); border:1px solid var(--linea); border-radius:12px; padding:9px 14px; font:inherit; cursor:pointer; }
+  .capa { position:fixed; inset:0; background:rgba(10,6,22,.7); z-index:20; display:flex; align-items:flex-end; justify-content:center; }
+  .capa[hidden] { display:none; }
+  .hoja { background:var(--panel); border:1px solid var(--linea); width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding:16px; }
+  @media (min-width:700px) { .capa { align-items:center; } .hoja { border-radius:20px; } }
+  .hoja h2 { margin:0 0 4px; font-size:20px; font-weight:800; } .hoja .desc { color:var(--suave); margin:0 0 10px; font-size:14px; }
+  .grupo { border-top:1px solid var(--linea); padding:12px 0; }
+  .grupo h4 { margin:0; font-size:15px; font-weight:700; display:flex; justify-content:space-between; gap:8px; }
+  .grupo small { color:var(--suave); font-weight:500; } .grupo.falta h4 small { color:var(--marca); font-weight:700; }
+  .opcion { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; }
+  .opcion .nombre { flex:1; } .opcion .extra { color:var(--suave); font-size:13px; }
+  .paso { display:flex; align-items:center; gap:8px; }
+  .paso button { width:34px; height:34px; border-radius:50%; border:1px solid var(--marca); background:transparent; color:var(--marca); font-size:18px; font-weight:700; cursor:pointer; }
+  .paso button:disabled { opacity:.3; cursor:not-allowed; } .paso span { min-width:20px; text-align:center; font-weight:700; }
+  .radio { width:100%; text-align:left; border:1px solid var(--linea); background:var(--panel2); color:var(--tinta); border-radius:12px; padding:10px 12px; font:inherit; cursor:pointer; display:flex; justify-content:space-between; margin:4px 0; }
+  .radio.on { border-color:var(--marca); background:rgba(242,81,123,.18); font-weight:700; }
+  .pie { display:flex; gap:10px; align-items:center; margin-top:14px; }
+  .linea { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--linea); }
+  .linea .det { color:var(--suave); font-size:13px; } .total { display:flex; justify-content:space-between; font-size:19px; font-weight:800; padding:12px 0; }
+  label { display:block; font-size:14px; margin:10px 0 4px; color:var(--suave); }
+  input, select { width:100%; padding:11px; border:1px solid var(--linea); border-radius:12px; font:inherit; background:var(--fondo); color:var(--tinta); }
+  input.mal { border-color:var(--marca); } .msg { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--panel2); font-size:14px; border:1px solid var(--linea); }
+  #barra { position:fixed; left:0; right:0; bottom:0; background:var(--fondo); border-top:1px solid var(--linea); padding:10px 16px; display:flex; justify-content:center; z-index:6; }
+  #barra button { width:100%; max-width:560px; }
+</style>
+</head>
+<body>
+<header><img id="logo" src="logo.png" alt="Wingsbox"><span class="tit" id="logoTexto">WINGSBOX</span><p class="sub">Pedidos para llevar. Arma tu pedido y págalo en caja al recogerlo.</p></header>
+<div id="aviso"></div>
+<nav id="cats" aria-label="Categorías"></nav>
+<main id="lista"></main>
+<div id="barra"><button class="primario" id="verCarrito">Ver mi pedido</button></div>
+<div class="capa" id="capaProducto" hidden><div class="hoja" id="hojaProducto"></div></div>
+<div class="capa" id="capaCarrito" hidden><div class="hoja" id="hojaCarrito"></div></div>
+
+<script>
+"use strict";
+// ============ CONFIGURACIÓN ============
+const CONFIG = {
+  SUPABASE_URL: "https://ylarfmswevnkzpqqkklg.supabase.co",
+  SUPABASE_KEY: "sb_publishable_tO34kGlfOe9z2WE1t_bgYw_iKWmOGBq", // clave pública (publishable/anon) de Supabase; NUNCA la de servicio
+  TURNSTILE_SITEKEY: "",          // clave pública de Cloudflare Turnstile (vacía = sin verificación, solo para pruebas)
+  // [apertura, cierre] en minutos desde la medianoche, hora de Lima. 0 = domingo. 24*60 = medianoche.
+  HORARIO: { 0: [13*60, 23*60], 1: [15*60, 23*60], 2: [12*60, 23*60], 3: [12*60, 23*60], 4: [12*60, 23*60], 5: [12*60, 24*60], 6: [12*60, 24*60] },
+  MARGEN_CIERRE_MIN: 15,          // el último recojo es 15 min antes de cerrar
+  ESPERA_MIN: 30,                 // tiempo mínimo para preparar
+  PASO_MIN: 15,
+  ZONA: "America/Lima",
+};
+
+// ============ LÓGICA PURA (sin pantalla) ============
+const soles = (n) => "S/ " + Number(n).toFixed(2);
+
+function limaAhora(fecha = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: CONFIG.ZONA, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(fecha).map((x) => [x.type, x.value]));
+  const dow = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+  return { dow, min: (Number(p.hour) % 24) * 60 + Number(p.minute), fecha: `${p.year}-${p.month}-${p.day}` };
+}
+function estadoHorario(fecha = new Date()) {
+  const a = limaAhora(fecha), [apertura, cierre] = CONFIG.HORARIO[a.dow], ultimo = cierre - CONFIG.MARGEN_CIERRE_MIN;
+  return { abierto: a.min >= apertura && a.min + CONFIG.ESPERA_MIN <= ultimo, apertura, cierre, ultimo, ahora: a };
+}
+function horasDeRecojo(fecha = new Date()) {
+  const { ahora, apertura, ultimo } = estadoHorario(fecha);
+  const desde = Math.max(apertura + CONFIG.ESPERA_MIN, Math.ceil((ahora.min + CONFIG.ESPERA_MIN) / CONFIG.PASO_MIN) * CONFIG.PASO_MIN);
+  const horas = [];
+  for (let m = desde; m <= ultimo; m += CONFIG.PASO_MIN) horas.push(m);
+  return horas;
+}
+const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+// La hora elegida es hora de Lima (UTC-5, sin horario de verano) -> ISO en UTC, como hace la tienda de IDBI
+
+
+const gruposDe = (prod) => (prod.detalle && prod.detalle.topping_groups) || [];
+const productoSoportado = (prod) => !(Array.isArray(prod.detalle && prod.detalle.product_groups) && prod.detalle.product_groups.length > 0);
+const sumaGrupo = (sel, g) => Object.values(sel[g.uuid] || {}).reduce((a, b) => a + b, 0);
+
+function estadoGrupo(sel, g) {
+  const n = sumaGrupo(sel, g), min = g.is_required ? Math.max(g.min_topping || 0, 1) : (g.min_topping || 0), max = g.max_topping || 0;
+  return { n, min, max, ok: n >= min && n <= max };
+}
+function productoCompleto(prod, sel) { return gruposDe(prod).every((g) => estadoGrupo(sel, g).ok); }
+function extrasDe(prod, sel) {
+  let t = 0;
+  for (const g of gruposDe(prod)) for (const tp of g.toppings || []) t += (tp.price || 0) * ((sel[g.uuid] || {})[tp.uuid] || 0);
+  return t;
+}
+function lineaDesde(prod, sel, cantidad) {
+  const grupos = gruposDe(prod).map((g) => ({
+    uuid: g.uuid, nombre: g.name,
+    items: (g.toppings || []).filter((tp) => ((sel[g.uuid] || {})[tp.uuid] || 0) > 0).map((tp) => ({ uuid: tp.uuid, nombre: tp.name, precio: tp.price || 0, cantidad: sel[g.uuid][tp.uuid] })),
+  }));
+  return { id: Math.random().toString(36).slice(2), uuid: prod.uuid, nombre: prod.nombre, categoria: prod.categoria, base: Number(prod.precio), extras: extrasDe(prod, sel), cantidad, maximo: prod.maximo_por_pedido || 99, grupos };
+}
+const totalLinea = (l) => (l.base + l.extras) * l.cantidad;
+const totalCarrito = (c) => c.reduce((a, l) => a + totalLinea(l), 0);
+
+function validarCliente(c) {
+  const e = {};
+  if (!/^[\p{L} .'-]{3,60}$/u.test(c.nombre.trim()) || c.nombre.trim().split(/\s+/).length < 2) e.nombre = "Escribe tu nombre y apellido";
+  if (!/^9\d{8}$/.test(c.telefono.trim())) e.telefono = "Celular de 9 dígitos que empiece con 9";
+  if (!/^\d{8}$/.test(c.dni.trim())) e.dni = "DNI de 8 dígitos";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.correo.trim())) e.correo = "Correo no válido";
+  return e;
+}
+
+// ============ PANTALLA ============
+const $ = (id) => document.getElementById(id);
+const h = (tag, attrs = {}, ...hijos) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v); }
+  for (const x of hijos.flat()) if (x != null && x !== false) el.append(x.nodeType ? x : document.createTextNode(String(x)));
+  return el;
+};
+const poner = (el, ...x) => el.replaceChildren(...x.flat(Infinity).filter((v) => v != null && v !== false));
+let productos = [], categoriaActual = null, carrito = [];
+
+try { carrito = JSON.parse(localStorage.getItem("wb_carrito") || "[]"); } catch (_) { carrito = []; }
+const guardar = () => { try { localStorage.setItem("wb_carrito", JSON.stringify(carrito)); } catch (_) {} };
+
+function aviso(texto, error = false) { const a = $("aviso"); a.textContent = texto || ""; a.className = texto ? "visible" + (error ? " error" : "") : ""; }
+
+async function cargar() {
+  if (CONFIG.SUPABASE_KEY.startsWith("PEGA_AQUI")) { aviso("Falta configurar la clave pública de Supabase en la página.", true); return; }
+  try {
+    const url = `${CONFIG.SUPABASE_URL}/rest/v1/catalogo_productos?select=uuid,nombre,descripcion,categoria,precio,maximo_por_pedido,imagen_url,detalle&disponible=eq.true&order=categoria.asc,nombre.asc`;
+    const r = await fetch(url, { headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + CONFIG.SUPABASE_KEY } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    productos = await r.json();
+    const vivos = new Set(productos.map((p) => p.uuid));
+    carrito = carrito.filter((l) => vivos.has(l.uuid)); guardar();
+    categoriaActual = null; pintarCategorias(); pintarLista(); pintarBarra();
+  } catch (e) { aviso("No pudimos cargar la carta. Intenta de nuevo en unos minutos.", true); }
+}
+function pintarHorario() {
+  const s = estadoHorario();
+  if (s.abierto) { if (!$("aviso").classList.contains("error")) aviso(""); return; }
+  if (s.ahora.min < s.apertura) aviso(`Hoy abrimos a las ${hhmm(s.apertura)} h. Podrás pedir desde esa hora.`);
+  else aviso(`Por hoy ya no recibimos pedidos para llevar. Atendemos hasta las ${hhmm(s.cierre)} h (hora de Lima).`);
+}
+function pintarCategorias() {
+  const cats = [...new Set(productos.map((p) => p.categoria || "OTROS"))];
+  poner($("cats"), h("button", { class: categoriaActual === null ? "activa" : "", onclick: () => { categoriaActual = null; pintarCategorias(); pintarLista(); } }, "Todo"),
+    ...cats.map((c) => h("button", { class: categoriaActual === c ? "activa" : "", onclick: () => { categoriaActual = c; pintarCategorias(); pintarLista(); } }, c)));
+}
+function pintarLista() {
+  const cats = [...new Set(productos.map((p) => p.categoria || "OTROS"))].filter((c) => categoriaActual === null || c === categoriaActual);
+  poner($("lista"), ...cats.map((c) => h("section", {}, h("h2", {}, c), h("div", { class: "grid" },
+    productos.filter((p) => (p.categoria || "OTROS") === c).map((p) => h("button", { class: "card", onclick: () => abrirProducto(p) },
+      p.imagen_url ? h("img", { src: p.imagen_url, alt: p.nombre, loading: "lazy" }) : null,
+      h("div", { class: "cuerpo" }, h("h3", {}, p.nombre), h("p", {}, p.descripcion || ""), h("span", { class: "precio" }, soles(p.precio)))))))));
+}
+function pintarBarra() {
+  const n = carrito.reduce((a, l) => a + l.cantidad, 0);
+  $("verCarrito").textContent = n ? `Ver mi pedido (${n}) · ${soles(totalCarrito(carrito))}` : "Ver mi pedido";
+}
+
+function abrirProducto(prod) {
+  const sel = {}; let cantidad = 1;
+  const hoja = $("hojaProducto");
+  const cerrar = () => { $("capaProducto").hidden = true; };
+  function pintar() {
+    const completo = productoCompleto(prod, sel), unit = Number(prod.precio) + extrasDe(prod, sel), maxQ = prod.maximo_por_pedido || 99;
+    const soporta = productoSoportado(prod), abierto = estadoHorario().abierto;
+    poner(hoja, 
+      prod.imagen_url ? h("img", { src: prod.imagen_url, alt: "", style: "width:100%;border-radius:12px;margin-bottom:8px;aspect-ratio:16/9;object-fit:cover" }) : null,
+      h("h2", {}, prod.nombre), h("p", { class: "desc" }, prod.descripcion || ""),
+      !soporta ? h("div", { class: "msg" }, "Este producto todavía no se puede pedir por la web. Pídelo en caja.") : null,
+      soporta ? gruposDe(prod).map((g) => {
+        const st = estadoGrupo(sel, g), unico = (g.max_topping || 0) === 1;
+        const lista = (g.toppings || []).filter((tp) => tp.is_available !== false);
+        const regla = unico ? (st.min ? "Elige 1" : "Opcional, máx. 1") : (st.min ? `Elige de ${st.min} a ${st.max}` : `Opcional, hasta ${st.max}`);
+        return h("div", { class: "grupo" + (!st.ok ? " falta" : "") }, h("h4", {}, g.name, h("small", {}, `${regla} · ${st.n} elegido${st.n === 1 ? "" : "s"}`)),
+          lista.map((tp) => {
+            const q = (sel[g.uuid] || {})[tp.uuid] || 0, extra = tp.price ? `+ ${soles(tp.price)}` : "";
+            if (unico) return h("button", { class: "radio" + (q ? " on" : ""), onclick: () => { sel[g.uuid] = q ? {} : { [tp.uuid]: 1 }; pintar(); } }, h("span", {}, tp.name), h("span", { class: "extra" }, extra));
+            const lleno = st.n >= st.max || q >= (tp.max_limit || 1);
+            return h("div", { class: "opcion" }, h("span", { class: "nombre" }, tp.name, " ", h("span", { class: "extra" }, extra)),
+              h("div", { class: "paso" }, h("button", { disabled: q === 0, onclick: () => { sel[g.uuid] = sel[g.uuid] || {}; sel[g.uuid][tp.uuid] = q - 1; if (!sel[g.uuid][tp.uuid]) delete sel[g.uuid][tp.uuid]; pintar(); } }, "−"), h("span", {}, q),
+                h("button", { disabled: lleno, onclick: () => { sel[g.uuid] = sel[g.uuid] || {}; sel[g.uuid][tp.uuid] = q + 1; pintar(); } }, "+")));
+          }));
+      }) : null,
+      h("div", { class: "pie" },
+        h("div", { class: "paso" }, h("button", { disabled: cantidad <= 1, onclick: () => { cantidad--; pintar(); } }, "−"), h("span", {}, cantidad), h("button", { disabled: cantidad >= maxQ, onclick: () => { cantidad++; pintar(); } }, "+")),
+        h("button", { class: "primario", style: "flex:1", disabled: !soporta || !completo || !abierto, onclick: () => { carrito.push(lineaDesde(prod, sel, cantidad)); guardar(); pintarBarra(); cerrar(); } },
+          !abierto ? "Fuera de horario" : completo ? `Agregar · ${soles(unit * cantidad)}` : "Completa las opciones")),
+      h("div", { class: "pie" }, h("button", { class: "sec", onclick: cerrar }, "Cerrar")));
+  }
+  pintar(); $("capaProducto").hidden = false;
+}
+
+let tsId = null, tsToken = null;
+function montarTurnstile(nodo) {
+  if (!CONFIG.TURNSTILE_SITEKEY || !window.turnstile) return;
+  if (tsId !== null) { try { window.turnstile.remove(tsId); } catch (_) {} }
+  tsToken = null;
+  tsId = window.turnstile.render(nodo, { sitekey: CONFIG.TURNSTILE_SITEKEY, callback: (t) => { tsToken = t; }, "expired-callback": () => { tsToken = null; } });
+}
+async function enviarPedido(cliente, hora) {
+  const cuerpo = {
+    cliente, hora_recojo: hhmm(hora), turnstile: tsToken,
+    items: carrito.map((l) => ({ uuid: l.uuid, cantidad: l.cantidad, grupos: l.grupos.map((g) => ({ uuid: g.uuid, items: g.items.map((i) => ({ uuid: i.uuid, cantidad: i.cantidad })) })) })),
+  };
+  const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/crear-pedido`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_KEY }, body: JSON.stringify(cuerpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) { const err = new Error(j.error || "No pudimos enviar tu pedido. Inténtalo de nuevo."); err.datos = j; throw err; }
+  return j;
+}
+
+function abrirCarrito() {
+  const hoja = $("hojaCarrito"), cliente = { nombre: "", telefono: "", dni: "", correo: "" }; let hora = null, errores = {}, mensaje = "", enviando = false;
+  const cerrar = () => { $("capaCarrito").hidden = true; };
+  function confirmacion(res, horaTxt) {
+    poner(hoja, h("h2", {}, "¡Pedido recibido!"),
+      h("p", { class: "desc" }, "Muestra este número en caja, paga y recoge tu pedido."),
+      h("div", { class: "total" }, h("span", {}, "N.° de pedido"), h("span", { class: "precio" }, `#${res.codigo}`)),
+      h("div", { class: "linea" }, h("span", {}, "Total a pagar en caja"), h("strong", {}, soles(res.total))),
+      h("div", { class: "linea" }, h("span", {}, "Hora de recojo"), h("strong", {}, horaTxt + " h")),
+      h("div", { class: "pie" }, h("button", { class: "primario", style: "flex:1", onclick: cerrar }, "Listo")));
+  }
+  function pintar() {
+    const horas = horasDeRecojo(); if (hora === null || !horas.includes(hora)) hora = horas[0] ?? null;
+    if (!carrito.length) { poner(hoja, h("h2", {}, "Tu pedido"), h("p", { class: "desc" }, "Todavía no agregaste nada."), h("button", { class: "sec", onclick: cerrar }, "Cerrar")); return; }
+    const campo = (clave, etiqueta, tipo = "text", modo) => [h("label", {}, etiqueta), h("input", { type: tipo, inputmode: modo, value: cliente[clave], class: errores[clave] ? "mal" : "", oninput: (ev) => { cliente[clave] = ev.target.value; }, }), errores[clave] ? h("small", { style: "color:var(--error)" }, errores[clave]) : null];
+    const nodoTs = h("div", { style: "margin-top:10px" });
+    poner(hoja, h("h2", {}, "Tu pedido"),
+      carrito.map((l) => h("div", { class: "linea" }, h("div", {}, h("strong", {}, `${l.cantidad} × ${l.nombre}`),
+        h("div", { class: "det" }, l.grupos.flatMap((g) => g.items.map((i) => `${i.cantidad > 1 ? i.cantidad + "× " : ""}${i.nombre}`)).join(", ")),
+        h("div", { class: "paso", style: "margin-top:6px" }, h("button", { disabled: l.cantidad <= 1 || enviando, onclick: () => { l.cantidad--; guardar(); pintarBarra(); pintar(); } }, "−"), h("span", {}, l.cantidad), h("button", { disabled: l.cantidad >= l.maximo || enviando, onclick: () => { l.cantidad++; guardar(); pintarBarra(); pintar(); } }, "+"),
+          h("button", { class: "sec", style: "width:auto;border-radius:10px;font-size:13px", disabled: enviando, onclick: () => { carrito = carrito.filter((x) => x.id !== l.id); guardar(); pintarBarra(); pintar(); } }, "Quitar"))),
+        h("div", { class: "precio" }, soles(totalLinea(l))))),
+      h("div", { class: "total" }, h("span", {}, "Total estimado"), h("span", {}, soles(totalCarrito(carrito)))),
+      h("p", { class: "desc" }, "El monto final lo confirma el sistema. Se paga en caja al recoger."),
+      campo("nombre", "Nombre y apellido"), campo("telefono", "Celular", "tel", "numeric"), campo("dni", "DNI", "text", "numeric"), campo("correo", "Correo", "email", "email"),
+      h("label", {}, "Hora de recojo"), horas.length ? h("select", { onchange: (ev) => { hora = Number(ev.target.value); } }, horas.map((m) => h("option", { value: m, selected: m === hora }, hhmm(m)))) : h("p", { class: "desc" }, "No hay horas disponibles hoy."),
+      nodoTs,
+      mensaje ? h("div", { class: "msg" }, mensaje) : null,
+      h("div", { class: "pie" }, h("button", { class: "sec", disabled: enviando, onclick: cerrar }, "Seguir pidiendo"),
+        h("button", { class: "primario", style: "flex:1", disabled: !horas.length || enviando, onclick: async () => {
+          errores = validarCliente(cliente);
+          if (Object.keys(errores).length) { mensaje = "Revisa los datos marcados."; pintar(); return; }
+          if (CONFIG.TURNSTILE_SITEKEY && !tsToken) { mensaje = "Estamos verificando que eres una persona. Espera un segundo e inténtalo de nuevo."; pintar(); return; }
+          enviando = true; mensaje = "Enviando tu pedido…"; pintar();
+          try {
+            const horaTxt = hhmm(hora), res = await enviarPedido(cliente, hora);
+            carrito = []; guardar(); pintarBarra(); confirmacion(res, horaTxt);
+          } catch (e) {
+            enviando = false; mensaje = e.message;
+            if (e.datos && e.datos.parcial) { carrito = []; guardar(); pintarBarra(); }
+            pintar();
+          }
+        } }, enviando ? "Enviando…" : "Enviar pedido")));
+    montarTurnstile(nodoTs);
+  }
+  pintar(); $("capaCarrito").hidden = false;
+}
+
+const LOGO_RESPALDO = "https://static.wixstatic.com/media/bd11b2_be5c344f240d4ca589e8bc3219d02228~mv2.png/v1/fill/w_596,h_156,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/bd11b2_be5c344f240d4ca589e8bc3219d02228~mv2.png";
+$("logo").addEventListener("error", function onError() {
+  if (this.src !== LOGO_RESPALDO) { this.src = LOGO_RESPALDO; return; }
+  this.removeEventListener("error", onError); this.style.display = "none"; $("logoTexto").style.display = "block";
+});
+$("verCarrito").addEventListener("click", abrirCarrito);
+for (const id of ["capaProducto", "capaCarrito"]) $(id).addEventListener("click", (e) => { if (e.target.id === id) $(id).hidden = true; });
+if (CONFIG.TURNSTILE_SITEKEY) { const sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true; document.head.append(sc); }
+pintarHorario(); setInterval(pintarHorario, 60000); pintarBarra(); cargar();
+if (typeof module !== "undefined") module.exports = { estadoGrupo, productoCompleto, extrasDe, lineaDesde, totalCarrito, validarCliente, horasDeRecojo, estadoHorario, limaAhora };
+</script>
+</body>
+</html>
