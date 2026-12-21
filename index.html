@@ -71,6 +71,9 @@
   .paso button:disabled { opacity:.3; cursor:not-allowed; } .paso span { min-width:20px; text-align:center; font-weight:700; }
   .radio { width:100%; text-align:left; border:1px solid var(--linea); background:var(--panel); color:var(--tinta); border-radius:12px; padding:13px 12px; min-height:48px; align-items:center; font:inherit; cursor:pointer; display:flex; justify-content:space-between; margin:4px 0; }
   .radio.on { border-color:var(--marca); background:rgba(242,81,123,.18); font-weight:700; }
+  .ok-cliente { margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(80,200,140,.15); color:#9cecc4; font-size:13.5px; }
+  .ok-cliente[hidden] { display:none; }
+  button.enlace { background:none; border:0; color:var(--marca); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; padding:4px; }
   .pie { display:flex; gap:10px; align-items:center; margin-top:14px; }
   .linea { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--linea); }
   .linea .det { color:var(--suave); font-size:13px; } .total { display:flex; justify-content:space-between; font-size:19px; font-weight:800; padding:12px 0; }
@@ -163,6 +166,16 @@ const poner = (el, ...x) => el.replaceChildren(...x.flat(Infinity).filter((v) =>
 let productos = [], categoriaActual = null, carrito = [];
 
 try { carrito = JSON.parse(localStorage.getItem("wb_carrito") || "[]"); } catch (_) { carrito = []; }
+const CLAVE_CLIENTE = "wb_cliente";
+const leerCliente = () => { try { const c = JSON.parse(localStorage.getItem(CLAVE_CLIENTE) || "null"); return c && typeof c === "object" ? c : null; } catch (_) { return null; } };
+const guardarCliente = (c) => { try { localStorage.setItem(CLAVE_CLIENTE, JSON.stringify({ nombre: c.nombre, telefono: c.telefono, dni: c.dni, correo: c.correo })); } catch (_) {} };
+const olvidarCliente = () => { try { localStorage.removeItem(CLAVE_CLIENTE); } catch (_) {} };
+async function buscarCliente(telefono, dni) {
+  try {
+    const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/buscar-cliente`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_KEY }, body: JSON.stringify({ telefono, dni }) });
+    const j = await r.json(); return j && j.encontrado ? j : null;
+  } catch (_) { return null; }
+}
 const guardar = () => { try { localStorage.setItem("wb_carrito", JSON.stringify(carrito)); } catch (_) {} };
 
 function aviso(texto, error = false) { const a = $("aviso"); a.textContent = texto || ""; a.className = texto ? "visible" + (error ? " error" : "") : ""; }
@@ -288,7 +301,7 @@ async function enviarPedido(cliente) {
 }
 
 function abrirCarrito() {
-  const hoja = $("hojaCarrito"), cliente = { nombre: "", telefono: "", dni: "", correo: "" }; let errores = {}, mensaje = "", enviando = false;
+  const hoja = $("hojaCarrito"), previo = leerCliente(), cliente = { nombre: "", telefono: "", dni: "", correo: "", ...(previo || {}) }; let reconocido = !!previo, consultado = ""; let errores = {}, mensaje = "", enviando = false;
   const cerrar = () => { $("capaCarrito").hidden = true; };
   function confirmacion(res) {
     poner(hoja, h("h2", {}, "¡Pedido recibido!"),
@@ -301,7 +314,17 @@ function abrirCarrito() {
   function pintar() {
     const abierto = estadoHorario().abierto;
     if (!carrito.length) { poner(hoja, h("h2", {}, "Tu pedido"), h("p", { class: "desc" }, "Todavía no agregaste nada."), h("button", { class: "sec", onclick: cerrar }, "Cerrar")); return; }
-    const campo = (clave, etiqueta, tipo = "text", modo) => [h("label", {}, etiqueta), h("input", { type: tipo, inputmode: modo, value: cliente[clave], class: errores[clave] ? "mal" : "", oninput: (ev) => { cliente[clave] = ev.target.value; }, }), errores[clave] ? h("small", { style: "color:var(--error)" }, errores[clave]) : null];
+    const reconocer = async () => {
+      const t = String(cliente.telefono).trim(), d = String(cliente.dni).trim();
+      if (!/^9\d{8}$/.test(t) || !/^\d{8}$/.test(d) || consultado === t + d) return;
+      consultado = t + d;
+      const r = await buscarCliente(t, d);
+      if (!r || consultado !== String(cliente.telefono).trim() + String(cliente.dni).trim()) return;
+      cliente.nombre = r.nombre; cliente.correo = r.correo; reconocido = true;
+      for (const k of ["nombre", "correo"]) { const el = hoja.querySelector(`[data-campo="${k}"]`); if (el) el.value = cliente[k]; }
+      const av = hoja.querySelector("#avisoCliente"); if (av) av.hidden = false;
+    };
+    const campo = (clave, etiqueta, tipo = "text", modo) => [h("label", {}, etiqueta), h("input", { type: tipo, inputmode: modo, "data-campo": clave, autocomplete: ({ nombre: "name", telefono: "tel", correo: "email" })[clave] || "off", value: cliente[clave], class: errores[clave] ? "mal" : "", oninput: (ev) => { cliente[clave] = ev.target.value; if (clave === "telefono" || clave === "dni") reconocer(); }, }), errores[clave] ? h("small", { style: "color:var(--error)" }, errores[clave]) : null];
     const nodoTs = h("div", { style: "margin-top:10px" });
     poner(hoja, h("h2", {}, "Tu pedido"),
       carrito.map((l) => h("div", { class: "linea" }, h("div", {}, h("strong", {}, l.cantidad > 1 ? `${l.cantidad} × ${l.nombre}` : l.nombre),
@@ -310,7 +333,11 @@ function abrirCarrito() {
         h("div", { class: "precio" }, soles(totalLinea(l))))),
       h("div", { class: "total" }, h("span", {}, "Total estimado"), h("span", {}, soles(totalCarrito(carrito)))),
       h("p", { class: "desc" }, "El monto final lo confirma el sistema. Se paga en caja."),
-      campo("nombre", "Nombre y apellido"), campo("telefono", "Celular", "tel", "numeric"), campo("dni", "DNI", "text", "numeric"), campo("correo", "Correo", "email", "email"),
+      campo("telefono", "Celular", "tel", "numeric"), campo("dni", "DNI", "text", "numeric"),
+      h("div", { id: "avisoCliente", class: "ok-cliente", hidden: !reconocido }, "✓ Te reconocimos. Revisa que tus datos estén bien.", " ",
+        h("button", { class: "enlace", onclick: () => { olvidarCliente(); cliente.nombre = cliente.telefono = cliente.dni = cliente.correo = ""; reconocido = false; consultado = ""; pintar(); } }, "No soy yo")),
+      campo("nombre", "Nombre y apellido"), campo("correo", "Correo", "email", "email"),
+      h("p", { class: "desc", style: "font-size:12px" }, "Guardamos estos datos para que tu próximo pedido sea más rápido."),
       nodoTs,
       mensaje ? h("div", { class: "msg" }, mensaje) : null,
       h("div", { class: "pie" }, h("button", { class: "sec", disabled: enviando, onclick: cerrar }, "Seguir pidiendo"),
@@ -321,7 +348,7 @@ function abrirCarrito() {
           enviando = true; mensaje = "Enviando tu pedido…"; pintar();
           try {
             const res = await enviarPedido(cliente);
-            carrito = []; guardar(); pintarBarra(); confirmacion(res);
+            guardarCliente(cliente); carrito = []; guardar(); pintarBarra(); confirmacion(res);
           } catch (e) {
             enviando = false; mensaje = e.message;
             if (e.datos && e.datos.parcial) { carrito = []; guardar(); pintarBarra(); }
