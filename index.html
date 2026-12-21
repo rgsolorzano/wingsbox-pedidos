@@ -17,13 +17,13 @@
   header .sub { margin:0; color:var(--suave); font-size:13px; max-width:230px; line-height:1.25; }
   #aviso { margin:12px 16px 0; padding:10px 12px; border-radius:12px; background:#4a3a1d; border:1px solid #8a6a2a; color:#ffe2a8; display:none; max-width:900px; margin-left:auto; margin-right:auto; }
   #aviso.visible { display:block; } #aviso.error { background:#4d2230; border-color:#9a3d55; color:#ffc9d3; }
-  #cats { display:flex; gap:8px; overflow-x:auto; padding:12px 16px; position:sticky; top:68px; background:var(--fondo); z-index:4; scrollbar-width:none; }
-  #cats::-webkit-scrollbar { display:none; }
-  #cats button { flex:none; border:1px solid var(--linea); background:transparent; color:var(--tinta); border-radius:999px; padding:8px 16px; font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+  #cats { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px; background:var(--fondo); }
+  #cats button { border:1px solid var(--linea); background:transparent; color:var(--tinta); border-radius:999px; padding:8px 14px; font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
   #cats button.activa { background:var(--marca); border-color:var(--marca); color:#fff; font-weight:700; }
   #lista { padding:0 16px 16px; max-width:900px; margin:0 auto; }
   #lista h2 { font-size:20px; font-weight:800; margin:18px 0 8px; }
   .grid { display:flex; flex-direction:column; gap:10px; }
+  #lista h4.sub { margin:14px 0 8px; font-size:13px; font-weight:700; letter-spacing:.6px; color:var(--marca); }
   .card { background:var(--panel); border:1px solid var(--linea); border-radius:14px; display:flex; gap:12px; padding:10px; cursor:pointer; text-align:left; font:inherit; color:inherit; width:100%; align-items:center; }
   .card:active { border-color:var(--marca); background:var(--panel2); }
   .card img, .card .sinfoto { width:92px; height:92px; flex:none; object-fit:cover; border-radius:10px; background:var(--panel2); }
@@ -170,7 +170,7 @@ function aviso(texto, error = false) { const a = $("aviso"); a.textContent = tex
 async function cargar() {
   if (CONFIG.SUPABASE_KEY.startsWith("PEGA_AQUI")) { aviso("Falta configurar la clave pública de Supabase en la página.", true); return; }
   try {
-    const url = `${CONFIG.SUPABASE_URL}/rest/v1/catalogo_productos?select=uuid,nombre,descripcion,categoria,precio,maximo_por_pedido,imagen_url,detalle&disponible=eq.true&order=categoria.asc,nombre.asc`;
+    const url = `${CONFIG.SUPABASE_URL}/rest/v1/catalogo_productos?select=uuid,nombre,descripcion,categoria,categoria_padre,precio,maximo_por_pedido,imagen_url,detalle&disponible=eq.true&order=categoria.asc,nombre.asc`;
     const r = await fetch(url, { headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: "Bearer " + CONFIG.SUPABASE_KEY } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     productos = await r.json();
@@ -185,17 +185,30 @@ function pintarHorario() {
   if (s.ahora.min < s.apertura) aviso(`Hoy abrimos a las ${hhmm(s.apertura)} h. Podrás pedir desde esa hora.`);
   else aviso(`Por hoy ya no recibimos pedidos para llevar. Atendemos hasta las ${hhmm(s.cierre)} h (hora de Lima).`);
 }
+// Agrupación igual que la tienda de IDBI: el botón es la categoría principal (padre) y dentro van las subcategorías.
+const ORDEN_CATS = ["ALITAS", "COMBOS", "SALCHIPAPAS", "BURGERS", "PAPAS", "PLATOS", "BEBIDAS", "ADICIONALES"];
+const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+const catPrincipal = (p) => p.categoria_padre || p.categoria || "OTROS";
+function categoriasPrincipales() {
+  const vistas = [...new Set(productos.map(catPrincipal))], rango = (c) => { const k = ORDEN_CATS.indexOf(norm(c)); return k < 0 ? 99 : k; };
+  return vistas.map((c, i) => ({ c, i })).sort((a, b) => rango(a.c) - rango(b.c) || a.i - b.i).map((x) => x.c);
+}
 function pintarCategorias() {
-  const cats = [...new Set(productos.map((p) => p.categoria || "OTROS"))];
   poner($("cats"), h("button", { class: categoriaActual === null ? "activa" : "", onclick: () => { categoriaActual = null; pintarCategorias(); pintarLista(); } }, "Todo"),
-    ...cats.map((c) => h("button", { class: categoriaActual === c ? "activa" : "", onclick: () => { categoriaActual = c; pintarCategorias(); pintarLista(); } }, c)));
+    ...categoriasPrincipales().map((c) => h("button", { class: categoriaActual === c ? "activa" : "", onclick: () => { categoriaActual = c; pintarCategorias(); pintarLista(); } }, c)));
 }
 function pintarLista() {
-  const cats = [...new Set(productos.map((p) => p.categoria || "OTROS"))].filter((c) => categoriaActual === null || c === categoriaActual);
-  poner($("lista"), ...cats.map((c) => h("section", {}, h("h2", {}, c), h("div", { class: "grid" },
-    productos.filter((p) => (p.categoria || "OTROS") === c).map((p) => h("button", { class: "card", onclick: () => abrirProducto(p) },
-      p.imagen_url ? h("img", { src: p.imagen_url, alt: "", loading: "lazy" }) : h("div", { class: "sinfoto" }),
-      h("div", { class: "cuerpo" }, h("h3", {}, p.nombre), h("p", {}, p.descripcion || ""), h("span", { class: "precio" }, soles(p.precio)))))))));
+  const cats = categoriasPrincipales().filter((c) => categoriaActual === null || c === categoriaActual);
+  const tarjeta = (p) => h("button", { class: "card", onclick: () => abrirProducto(p) },
+    p.imagen_url ? h("img", { src: p.imagen_url, alt: "", loading: "lazy" }) : h("div", { class: "sinfoto" }),
+    h("div", { class: "cuerpo" }, h("h3", {}, p.nombre), h("p", {}, p.descripcion || ""), h("span", { class: "precio" }, soles(p.precio))));
+  poner($("lista"), ...cats.map((c) => {
+    const delGrupo = productos.filter((p) => catPrincipal(p) === c), subs = [...new Set(delGrupo.map((p) => p.categoria || ""))];
+    const hayVarias = subs.length > 1;
+    return h("section", {}, h("h2", {}, c),
+      subs.map((sub) => h("div", {}, hayVarias && sub ? h("h4", { class: "sub" }, sub) : null,
+        h("div", { class: "grid" }, delGrupo.filter((p) => (p.categoria || "") === sub).map(tarjeta)))));
+  }));
 }
 function pintarBarra() {
   const n = carrito.reduce((a, l) => a + l.cantidad, 0);
