@@ -49,6 +49,7 @@
   .cab-prod { display:flex; gap:12px; align-items:center; margin-bottom:10px; }
   .cab-prod img { width:72px; height:72px; object-fit:cover; border-radius:10px; flex:none; }
   .cab-prod h2 { font-size:18px; margin:0 0 2px; line-height:1.2; } .cab-prod .desc { font-size:12.5px; margin:0 0 2px; }
+  .aviso-caja { background:var(--marca); color:#fff; font-weight:800; font-size:20px; line-height:1.25; text-align:center; padding:18px 14px; border-radius:14px; margin:12px 0; letter-spacing:.3px; box-shadow:0 0 0 3px rgba(242,81,123,.35); }
   .acord { border:1px solid var(--linea); border-radius:14px; margin:8px 0; background:var(--panel2); overflow:hidden; }
   .acord.abierto { border-color:var(--marca); }
   .acord-cab { width:100%; display:flex; align-items:center; gap:10px; padding:13px 14px; background:transparent; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; min-height:56px; }
@@ -98,9 +99,7 @@ const CONFIG = {
   TURNSTILE_SITEKEY: "",          // clave pública de Cloudflare Turnstile (vacía = sin verificación, solo para pruebas)
   // [apertura, cierre] en minutos desde la medianoche, hora de Lima. 0 = domingo. 24*60 = medianoche.
   HORARIO: { 0: [13*60, 23*60], 1: [15*60, 23*60], 2: [12*60, 23*60], 3: [12*60, 23*60], 4: [12*60, 23*60], 5: [12*60, 24*60], 6: [12*60, 24*60] },
-  MARGEN_CIERRE_MIN: 15,          // el último recojo es 15 min antes de cerrar
-  ESPERA_MIN: 30,                 // tiempo mínimo para preparar
-  PASO_MIN: 15,
+  MARGEN_CIERRE_MIN: 15,          // el último pedido se recibe 15 min antes de cerrar
   ZONA: "America/Lima",
 };
 
@@ -114,17 +113,9 @@ function limaAhora(fecha = new Date()) {
 }
 function estadoHorario(fecha = new Date()) {
   const a = limaAhora(fecha), [apertura, cierre] = CONFIG.HORARIO[a.dow], ultimo = cierre - CONFIG.MARGEN_CIERRE_MIN;
-  return { abierto: a.min >= apertura && a.min + CONFIG.ESPERA_MIN <= ultimo, apertura, cierre, ultimo, ahora: a };
-}
-function horasDeRecojo(fecha = new Date()) {
-  const { ahora, apertura, ultimo } = estadoHorario(fecha);
-  const desde = Math.max(apertura + CONFIG.ESPERA_MIN, Math.ceil((ahora.min + CONFIG.ESPERA_MIN) / CONFIG.PASO_MIN) * CONFIG.PASO_MIN);
-  const horas = [];
-  for (let m = desde; m <= ultimo; m += CONFIG.PASO_MIN) horas.push(m);
-  return horas;
+  return { abierto: a.min >= apertura && a.min <= ultimo, apertura, cierre, ultimo, ahora: a };
 }
 const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-// La hora elegida es hora de Lima (UTC-5, sin horario de verano) -> ISO en UTC, como hace la tienda de IDBI
 
 
 const gruposDe = (prod) => (prod.detalle && prod.detalle.topping_groups) || [];
@@ -272,9 +263,9 @@ function montarTurnstile(nodo) {
   tsToken = null;
   tsId = window.turnstile.render(nodo, { sitekey: CONFIG.TURNSTILE_SITEKEY, callback: (t) => { tsToken = t; }, "expired-callback": () => { tsToken = null; } });
 }
-async function enviarPedido(cliente, hora) {
+async function enviarPedido(cliente) {
   const cuerpo = {
-    cliente, hora_recojo: hhmm(hora), turnstile: tsToken,
+    cliente, turnstile: tsToken,
     items: carrito.map((l) => ({ uuid: l.uuid, cantidad: l.cantidad, grupos: l.grupos.map((g) => ({ uuid: g.uuid, items: g.items.map((i) => ({ uuid: i.uuid, cantidad: i.cantidad })) })) })),
   };
   const r = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/crear-pedido`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_KEY }, body: JSON.stringify(cuerpo) });
@@ -284,18 +275,18 @@ async function enviarPedido(cliente, hora) {
 }
 
 function abrirCarrito() {
-  const hoja = $("hojaCarrito"), cliente = { nombre: "", telefono: "", dni: "", correo: "" }; let hora = null, errores = {}, mensaje = "", enviando = false;
+  const hoja = $("hojaCarrito"), cliente = { nombre: "", telefono: "", dni: "", correo: "" }; let errores = {}, mensaje = "", enviando = false;
   const cerrar = () => { $("capaCarrito").hidden = true; };
-  function confirmacion(res, horaTxt) {
+  function confirmacion(res) {
     poner(hoja, h("h2", {}, "¡Pedido recibido!"),
-      h("p", { class: "desc" }, "Muestra este número en caja, paga y recoge tu pedido."),
+      h("div", { class: "aviso-caja" }, "ACÉRCATE A CAJA PARA REALIZAR EL PAGO"),
+      h("p", { class: "desc" }, "Indica este número de pedido en caja."),
       h("div", { class: "total" }, h("span", {}, "N.° de pedido"), h("span", { class: "precio" }, `#${res.codigo}`)),
       h("div", { class: "linea" }, h("span", {}, "Total a pagar en caja"), h("strong", {}, soles(res.total))),
-      h("div", { class: "linea" }, h("span", {}, "Hora de recojo"), h("strong", {}, horaTxt + " h")),
       h("div", { class: "pie" }, h("button", { class: "primario", style: "flex:1", onclick: cerrar }, "Listo")));
   }
   function pintar() {
-    const horas = horasDeRecojo(); if (hora === null || !horas.includes(hora)) hora = horas[0] ?? null;
+    const abierto = estadoHorario().abierto;
     if (!carrito.length) { poner(hoja, h("h2", {}, "Tu pedido"), h("p", { class: "desc" }, "Todavía no agregaste nada."), h("button", { class: "sec", onclick: cerrar }, "Cerrar")); return; }
     const campo = (clave, etiqueta, tipo = "text", modo) => [h("label", {}, etiqueta), h("input", { type: tipo, inputmode: modo, value: cliente[clave], class: errores[clave] ? "mal" : "", oninput: (ev) => { cliente[clave] = ev.target.value; }, }), errores[clave] ? h("small", { style: "color:var(--error)" }, errores[clave]) : null];
     const nodoTs = h("div", { style: "margin-top:10px" });
@@ -305,20 +296,19 @@ function abrirCarrito() {
         h("button", { class: "sec", style: "margin-top:6px;font-size:13px;padding:8px 12px", disabled: enviando, onclick: () => { carrito = carrito.filter((x) => x.id !== l.id); guardar(); pintarBarra(); pintar(); } }, "Quitar")),
         h("div", { class: "precio" }, soles(totalLinea(l))))),
       h("div", { class: "total" }, h("span", {}, "Total estimado"), h("span", {}, soles(totalCarrito(carrito)))),
-      h("p", { class: "desc" }, "El monto final lo confirma el sistema. Se paga en caja al recoger."),
+      h("p", { class: "desc" }, "El monto final lo confirma el sistema. Se paga en caja."),
       campo("nombre", "Nombre y apellido"), campo("telefono", "Celular", "tel", "numeric"), campo("dni", "DNI", "text", "numeric"), campo("correo", "Correo", "email", "email"),
-      h("label", {}, "Hora de recojo"), horas.length ? h("select", { onchange: (ev) => { hora = Number(ev.target.value); } }, horas.map((m) => h("option", { value: m, selected: m === hora }, hhmm(m)))) : h("p", { class: "desc" }, "No hay horas disponibles hoy."),
       nodoTs,
       mensaje ? h("div", { class: "msg" }, mensaje) : null,
       h("div", { class: "pie" }, h("button", { class: "sec", disabled: enviando, onclick: cerrar }, "Seguir pidiendo"),
-        h("button", { class: "primario", style: "flex:1", disabled: !horas.length || enviando, onclick: async () => {
+        h("button", { class: "primario", style: "flex:1", disabled: !abierto || enviando, onclick: async () => {
           errores = validarCliente(cliente);
           if (Object.keys(errores).length) { mensaje = "Revisa los datos marcados."; pintar(); return; }
           if (CONFIG.TURNSTILE_SITEKEY && !tsToken) { mensaje = "Estamos verificando que eres una persona. Espera un segundo e inténtalo de nuevo."; pintar(); return; }
           enviando = true; mensaje = "Enviando tu pedido…"; pintar();
           try {
-            const horaTxt = hhmm(hora), res = await enviarPedido(cliente, hora);
-            carrito = []; guardar(); pintarBarra(); confirmacion(res, horaTxt);
+            const res = await enviarPedido(cliente);
+            carrito = []; guardar(); pintarBarra(); confirmacion(res);
           } catch (e) {
             enviando = false; mensaje = e.message;
             if (e.datos && e.datos.parcial) { carrito = []; guardar(); pintarBarra(); }
@@ -339,7 +329,7 @@ $("verCarrito").addEventListener("click", abrirCarrito);
 for (const id of ["capaProducto", "capaCarrito"]) $(id).addEventListener("click", (e) => { if (e.target.id === id) $(id).hidden = true; });
 if (CONFIG.TURNSTILE_SITEKEY) { const sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true; document.head.append(sc); }
 pintarHorario(); setInterval(pintarHorario, 60000); pintarBarra(); cargar();
-if (typeof module !== "undefined") module.exports = { estadoGrupo, productoCompleto, extrasDe, lineaDesde, totalCarrito, validarCliente, horasDeRecojo, estadoHorario, limaAhora };
+if (typeof module !== "undefined") module.exports = { estadoGrupo, productoCompleto, extrasDe, lineaDesde, totalCarrito, validarCliente, estadoHorario, limaAhora };
 </script>
 </body>
 </html>
