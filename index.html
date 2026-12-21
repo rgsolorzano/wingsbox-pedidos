@@ -22,13 +22,13 @@
   #cats button { flex:none; border:1px solid var(--linea); background:transparent; color:var(--tinta); border-radius:999px; padding:8px 16px; font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
   #cats button.activa { background:var(--marca); border-color:var(--marca); color:#fff; font-weight:700; }
   #lista { padding:0 16px 16px; max-width:900px; margin:0 auto; }
-  #lista h2 { font-size:22px; font-weight:800; margin:22px 0 10px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
-  .card { background:var(--panel); border:1px solid var(--linea); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; cursor:pointer; text-align:left; padding:0; font:inherit; color:inherit; transition:transform .12s, border-color .12s; }
-  .card:hover { transform:translateY(-2px); border-color:var(--marca); }
-  .card img { width:100%; aspect-ratio:16/10; object-fit:cover; background:var(--panel2); }
-  .card .cuerpo { padding:12px 14px 14px; } .card h3 { margin:0 0 4px; font-size:16px; font-weight:700; }
-  .card p { margin:0 0 8px; color:var(--suave); font-size:13px; min-height:2.8em; }
+  #lista h2 { font-size:20px; font-weight:800; margin:18px 0 8px; }
+  .grid { display:flex; flex-direction:column; gap:10px; }
+  .card { background:var(--panel); border:1px solid var(--linea); border-radius:14px; display:flex; gap:12px; padding:10px; cursor:pointer; text-align:left; font:inherit; color:inherit; width:100%; align-items:center; }
+  .card:active { border-color:var(--marca); background:var(--panel2); }
+  .card img, .card .sinfoto { width:92px; height:92px; flex:none; object-fit:cover; border-radius:10px; background:var(--panel2); }
+  .card .cuerpo { flex:1; min-width:0; } .card h3 { margin:0 0 2px; font-size:15px; font-weight:700; line-height:1.25; }
+  .card p { margin:0 0 4px; color:var(--suave); font-size:12.5px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .precio { font-weight:800; color:var(--marca); }
   button.primario { background:var(--boton); color:#fff; border:0; border-radius:12px; padding:13px 16px; font:inherit; font-weight:700; cursor:pointer; }
   button.primario:hover:not(:disabled) { background:var(--boton-osc); }
@@ -39,15 +39,36 @@
   .hoja { background:var(--panel); border:1px solid var(--linea); width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding:16px; }
   @media (min-width:700px) { .capa { align-items:center; } .hoja { border-radius:20px; } }
   .hoja h2 { margin:0 0 4px; font-size:20px; font-weight:800; } .hoja .desc { color:var(--suave); margin:0 0 10px; font-size:14px; }
+  .hoja.fija { display:flex; flex-direction:column; padding:0; overflow:hidden; height:92vh; max-height:92vh; }
+  @media (min-width:700px) { .hoja.fija { height:auto; max-height:88vh; } }
+  .hoja-sc { flex:1; overflow:auto; padding:14px 16px 6px; -webkit-overflow-scrolling:touch; }
+  .hoja-pie { display:flex; gap:10px; align-items:center; padding:12px 16px; border-top:1px solid var(--linea); background:var(--panel); }
+  .hoja-pie .primario { flex:1; font-size:16px; padding:14px 12px; }
+  .hoja-pie .sec { padding:13px 14px; }
+  .primario.pend { background:#4a3f6b; color:#e6dfff; }
+  .cab-prod { display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+  .cab-prod img { width:72px; height:72px; object-fit:cover; border-radius:10px; flex:none; }
+  .cab-prod h2 { font-size:18px; margin:0 0 2px; line-height:1.2; } .cab-prod .desc { font-size:12.5px; margin:0 0 2px; }
+  .acord { border:1px solid var(--linea); border-radius:14px; margin:8px 0; background:var(--panel2); overflow:hidden; }
+  .acord.abierto { border-color:var(--marca); }
+  .acord-cab { width:100%; display:flex; align-items:center; gap:10px; padding:13px 14px; background:transparent; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; min-height:56px; }
+  .acord-cab .tit { flex:1; min-width:0; } .acord-cab strong { display:block; font-size:15px; line-height:1.25; }
+  .acord-cab small { display:block; color:var(--suave); font-size:12.5px; }
+  .acord-cab .res { color:var(--marca); font-size:13px; font-weight:600; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .acord-cab .badge { font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(242,81,123,.2); color:var(--marca); flex:none; }
+  .acord-cab .badge.ok { background:rgba(80,200,140,.2); color:#7fe0b0; } .acord-cab .badge.opc { background:transparent; color:var(--suave); border:1px solid var(--linea); }
+  .acord-cab .flecha { flex:none; color:var(--suave); font-size:14px; }
+  .acord-cuerpo { padding:0 14px 12px; }
+  .acord-cuerpo .listo { width:100%; margin-top:8px; }
   .grupo { border-top:1px solid var(--linea); padding:12px 0; }
   .grupo h4 { margin:0; font-size:15px; font-weight:700; display:flex; justify-content:space-between; gap:8px; }
   .grupo small { color:var(--suave); font-weight:500; } .grupo.falta h4 small { color:var(--marca); font-weight:700; }
-  .opcion { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; }
+  .opcion { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; min-height:48px; }
   .opcion .nombre { flex:1; } .opcion .extra { color:var(--suave); font-size:13px; }
   .paso { display:flex; align-items:center; gap:8px; }
-  .paso button { width:34px; height:34px; border-radius:50%; border:1px solid var(--marca); background:transparent; color:var(--marca); font-size:18px; font-weight:700; cursor:pointer; }
+  .paso button { width:40px; height:40px; border-radius:50%; border:1px solid var(--marca); background:transparent; color:var(--marca); font-size:18px; font-weight:700; cursor:pointer; }
   .paso button:disabled { opacity:.3; cursor:not-allowed; } .paso span { min-width:20px; text-align:center; font-weight:700; }
-  .radio { width:100%; text-align:left; border:1px solid var(--linea); background:var(--panel2); color:var(--tinta); border-radius:12px; padding:10px 12px; font:inherit; cursor:pointer; display:flex; justify-content:space-between; margin:4px 0; }
+  .radio { width:100%; text-align:left; border:1px solid var(--linea); background:var(--panel); color:var(--tinta); border-radius:12px; padding:13px 12px; min-height:48px; align-items:center; font:inherit; cursor:pointer; display:flex; justify-content:space-between; margin:4px 0; }
   .radio.on { border-color:var(--marca); background:rgba(242,81,123,.18); font-weight:700; }
   .pie { display:flex; gap:10px; align-items:center; margin-top:14px; }
   .linea { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--linea); }
@@ -65,7 +86,7 @@
 <nav id="cats" aria-label="Categorías"></nav>
 <main id="lista"></main>
 <div id="barra"><button class="primario" id="verCarrito">Ver mi pedido</button></div>
-<div class="capa" id="capaProducto" hidden><div class="hoja" id="hojaProducto"></div></div>
+<div class="capa" id="capaProducto" hidden><div class="hoja fija" id="hojaProducto"></div></div>
 <div class="capa" id="capaCarrito" hidden><div class="hoja" id="hojaCarrito"></div></div>
 
 <script>
@@ -182,7 +203,7 @@ function pintarLista() {
   const cats = [...new Set(productos.map((p) => p.categoria || "OTROS"))].filter((c) => categoriaActual === null || c === categoriaActual);
   poner($("lista"), ...cats.map((c) => h("section", {}, h("h2", {}, c), h("div", { class: "grid" },
     productos.filter((p) => (p.categoria || "OTROS") === c).map((p) => h("button", { class: "card", onclick: () => abrirProducto(p) },
-      p.imagen_url ? h("img", { src: p.imagen_url, alt: p.nombre, loading: "lazy" }) : null,
+      p.imagen_url ? h("img", { src: p.imagen_url, alt: "", loading: "lazy" }) : h("div", { class: "sinfoto" }),
       h("div", { class: "cuerpo" }, h("h3", {}, p.nombre), h("p", {}, p.descripcion || ""), h("span", { class: "precio" }, soles(p.precio)))))))));
 }
 function pintarBarra() {
@@ -191,37 +212,57 @@ function pintarBarra() {
 }
 
 function abrirProducto(prod) {
-  const sel = {}; let cantidad = 1;
-  const hoja = $("hojaProducto");
+  const sel = {}, hoja = $("hojaProducto"), grupos = gruposDe(prod);
   const cerrar = () => { $("capaProducto").hidden = true; };
-  function pintar() {
-    const completo = productoCompleto(prod, sel), unit = Number(prod.precio) + extrasDe(prod, sel), maxQ = prod.maximo_por_pedido || 99;
-    const soporta = productoSoportado(prod), abierto = estadoHorario().abierto;
-    poner(hoja, 
-      prod.imagen_url ? h("img", { src: prod.imagen_url, alt: "", style: "width:100%;border-radius:12px;margin-bottom:8px;aspect-ratio:16/9;object-fit:cover" }) : null,
-      h("h2", {}, prod.nombre), h("p", { class: "desc" }, prod.descripcion || ""),
-      !soporta ? h("div", { class: "msg" }, "Este producto todavía no se puede pedir por la web. Pídelo en caja.") : null,
-      soporta ? gruposDe(prod).map((g) => {
-        const st = estadoGrupo(sel, g), unico = (g.max_topping || 0) === 1;
-        const lista = (g.toppings || []).filter((tp) => tp.is_available !== false);
-        const regla = unico ? (st.min ? "Elige 1" : "Opcional, máx. 1") : (st.min ? `Elige de ${st.min} a ${st.max}` : `Opcional, hasta ${st.max}`);
-        return h("div", { class: "grupo" + (!st.ok ? " falta" : "") }, h("h4", {}, g.name, h("small", {}, `${regla} · ${st.n} elegido${st.n === 1 ? "" : "s"}`)),
-          lista.map((tp) => {
-            const q = (sel[g.uuid] || {})[tp.uuid] || 0, extra = tp.price ? `+ ${soles(tp.price)}` : "";
-            if (unico) return h("button", { class: "radio" + (q ? " on" : ""), onclick: () => { sel[g.uuid] = q ? {} : { [tp.uuid]: 1 }; pintar(); } }, h("span", {}, tp.name), h("span", { class: "extra" }, extra));
-            const lleno = st.n >= st.max || q >= (tp.max_limit || 1);
-            return h("div", { class: "opcion" }, h("span", { class: "nombre" }, tp.name, " ", h("span", { class: "extra" }, extra)),
-              h("div", { class: "paso" }, h("button", { disabled: q === 0, onclick: () => { sel[g.uuid] = sel[g.uuid] || {}; sel[g.uuid][tp.uuid] = q - 1; if (!sel[g.uuid][tp.uuid]) delete sel[g.uuid][tp.uuid]; pintar(); } }, "−"), h("span", {}, q),
-                h("button", { disabled: lleno, onclick: () => { sel[g.uuid] = sel[g.uuid] || {}; sel[g.uuid][tp.uuid] = q + 1; pintar(); } }, "+")));
-          }));
-      }) : null,
-      h("div", { class: "pie" },
-        h("div", { class: "paso" }, h("button", { disabled: cantidad <= 1, onclick: () => { cantidad--; pintar(); } }, "−"), h("span", {}, cantidad), h("button", { disabled: cantidad >= maxQ, onclick: () => { cantidad++; pintar(); } }, "+")),
-        h("button", { class: "primario", style: "flex:1", disabled: !soporta || !completo || !abierto, onclick: () => { carrito.push(lineaDesde(prod, sel, cantidad)); guardar(); pintarBarra(); cerrar(); } },
-          !abierto ? "Fuera de horario" : completo ? `Agregar · ${soles(unit * cantidad)}` : "Completa las opciones")),
-      h("div", { class: "pie" }, h("button", { class: "sec", onclick: cerrar }, "Cerrar")));
+  const pendienteObligatorio = () => grupos.find((g) => g.is_required && !estadoGrupo(sel, g).ok) || null;
+  let abierto = (pendienteObligatorio() || {}).uuid || null, aDesplazar = null;
+  const resumen = (g) => (g.toppings || []).filter((tp) => ((sel[g.uuid] || {})[tp.uuid] || 0) > 0).map((tp) => { const q = sel[g.uuid][tp.uuid]; return (q > 1 ? q + "× " : "") + tp.name; }).join(", ");
+  // Si el grupo quedó lleno, se cierra solo y se abre el siguiente obligatorio
+  const avanzarSiLleno = (g) => { const st = estadoGrupo(sel, g); if (st.ok && st.n === st.max) { const sig = pendienteObligatorio(); abierto = sig ? sig.uuid : null; aDesplazar = abierto; } };
+
+  function grupoUI(g) {
+    const st = estadoGrupo(sel, g), unico = (g.max_topping || 0) === 1, esAbierto = abierto === g.uuid;
+    const lista = (g.toppings || []).filter((tp) => tp.is_available !== false), res = resumen(g);
+    const regla = st.min === st.max ? `Elige ${st.max}` : (st.min ? `Elige de ${st.min} a ${st.max}` : `Hasta ${st.max}`);
+    const badge = st.ok && st.n > 0 ? h("span", { class: "badge ok" }, "✓ Listo") : (st.min ? h("span", { class: "badge" }, "Obligatorio") : h("span", { class: "badge opc" }, "Opcional"));
+    return h("div", { class: "acord" + (esAbierto ? " abierto" : ""), "data-g": g.uuid },
+      h("button", { class: "acord-cab", onclick: () => { abierto = esAbierto ? null : g.uuid; aDesplazar = abierto; pintar(); } },
+        h("div", { class: "tit" }, h("strong", {}, g.name), h("small", {}, `${regla} · ${st.n} elegido${st.n === 1 ? "" : "s"}`), !esAbierto && res ? h("div", { class: "res" }, res) : null),
+        badge, h("span", { class: "flecha" }, esAbierto ? "▲" : "▼")),
+      esAbierto ? h("div", { class: "acord-cuerpo" },
+        lista.map((tp) => {
+          const q = (sel[g.uuid] || {})[tp.uuid] || 0, extra = tp.price ? `+ ${soles(tp.price)}` : "";
+          if (unico) return h("button", { class: "radio" + (q ? " on" : ""), onclick: () => { sel[g.uuid] = q ? {} : { [tp.uuid]: 1 }; if (!q) avanzarSiLleno(g); pintar(); } }, h("span", {}, tp.name), h("span", { class: "extra" }, extra));
+          const lleno = st.n >= st.max || q >= (tp.max_limit || 1);
+          return h("div", { class: "opcion" }, h("span", { class: "nombre" }, tp.name, " ", h("span", { class: "extra" }, extra)),
+            h("div", { class: "paso" },
+              h("button", { disabled: q === 0, "aria-label": "Quitar uno", onclick: () => { sel[g.uuid] = sel[g.uuid] || {}; sel[g.uuid][tp.uuid] = q - 1; if (!sel[g.uuid][tp.uuid]) delete sel[g.uuid][tp.uuid]; pintar(); } }, "−"), h("span", {}, q),
+              h("button", { disabled: lleno, "aria-label": "Agregar uno", onclick: () => { sel[g.uuid] = sel[g.uuid] || {}; sel[g.uuid][tp.uuid] = q + 1; avanzarSiLleno(g); pintar(); } }, "+")));
+        }),
+        !unico && st.ok ? h("button", { class: "primario listo", onclick: () => { const sig = pendienteObligatorio(); abierto = sig ? sig.uuid : null; aDesplazar = abierto; pintar(); } }, "Listo") : null) : null);
   }
-  pintar(); $("capaProducto").hidden = false;
+
+  function pintar() {
+    const completo = productoCompleto(prod, sel), unit = Number(prod.precio) + extrasDe(prod, sel);
+    const soporta = productoSoportado(prod), abiertoHorario = estadoHorario().abierto;
+    const previo = hoja.querySelector(".hoja-sc"), topPrevio = previo ? previo.scrollTop : 0;
+    poner(hoja,
+      h("div", { class: "hoja-sc" },
+        h("div", { class: "cab-prod" }, prod.imagen_url ? h("img", { src: prod.imagen_url, alt: "" }) : null,
+          h("div", {}, h("h2", {}, prod.nombre), h("p", { class: "desc" }, prod.descripcion || ""), h("span", { class: "precio" }, soles(prod.precio)))),
+        !soporta ? h("div", { class: "msg" }, "Este producto todavía no se puede pedir por la web. Pídelo en caja.") : null,
+        soporta ? grupos.map(grupoUI) : null),
+      h("div", { class: "hoja-pie" },
+        h("button", { class: "sec", onclick: cerrar }, "Cerrar"),
+        h("button", { class: "primario" + (completo ? "" : " pend"), disabled: !soporta || !abiertoHorario, onclick: () => {
+          if (!completo) { const g = grupos.find((x) => !estadoGrupo(sel, x).ok); abierto = g.uuid; aDesplazar = abierto; pintar(); return; }
+          carrito.push(lineaDesde(prod, sel, 1)); guardar(); pintarBarra(); cerrar();
+        } }, !abiertoHorario ? "Fuera de horario" : completo ? `Agregar · ${soles(unit)}` : "Completa las opciones")));
+    const nuevo = hoja.querySelector(".hoja-sc");
+    if (aDesplazar) { const el = hoja.querySelector(`[data-g="${aDesplazar}"]`); aDesplazar = null; if (el) { nuevo.scrollTop = topPrevio; requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: "smooth" })); } }
+    else nuevo.scrollTop = topPrevio;
+  }
+  pintar(); $("capaProducto").hidden = false; hoja.querySelector(".hoja-sc").scrollTop = 0;
 }
 
 let tsId = null, tsToken = null;
@@ -259,10 +300,9 @@ function abrirCarrito() {
     const campo = (clave, etiqueta, tipo = "text", modo) => [h("label", {}, etiqueta), h("input", { type: tipo, inputmode: modo, value: cliente[clave], class: errores[clave] ? "mal" : "", oninput: (ev) => { cliente[clave] = ev.target.value; }, }), errores[clave] ? h("small", { style: "color:var(--error)" }, errores[clave]) : null];
     const nodoTs = h("div", { style: "margin-top:10px" });
     poner(hoja, h("h2", {}, "Tu pedido"),
-      carrito.map((l) => h("div", { class: "linea" }, h("div", {}, h("strong", {}, `${l.cantidad} × ${l.nombre}`),
+      carrito.map((l) => h("div", { class: "linea" }, h("div", {}, h("strong", {}, l.cantidad > 1 ? `${l.cantidad} × ${l.nombre}` : l.nombre),
         h("div", { class: "det" }, l.grupos.flatMap((g) => g.items.map((i) => `${i.cantidad > 1 ? i.cantidad + "× " : ""}${i.nombre}`)).join(", ")),
-        h("div", { class: "paso", style: "margin-top:6px" }, h("button", { disabled: l.cantidad <= 1 || enviando, onclick: () => { l.cantidad--; guardar(); pintarBarra(); pintar(); } }, "−"), h("span", {}, l.cantidad), h("button", { disabled: l.cantidad >= l.maximo || enviando, onclick: () => { l.cantidad++; guardar(); pintarBarra(); pintar(); } }, "+"),
-          h("button", { class: "sec", style: "width:auto;border-radius:10px;font-size:13px", disabled: enviando, onclick: () => { carrito = carrito.filter((x) => x.id !== l.id); guardar(); pintarBarra(); pintar(); } }, "Quitar"))),
+        h("button", { class: "sec", style: "margin-top:6px;font-size:13px;padding:8px 12px", disabled: enviando, onclick: () => { carrito = carrito.filter((x) => x.id !== l.id); guardar(); pintarBarra(); pintar(); } }, "Quitar")),
         h("div", { class: "precio" }, soles(totalLinea(l))))),
       h("div", { class: "total" }, h("span", {}, "Total estimado"), h("span", {}, soles(totalCarrito(carrito)))),
       h("p", { class: "desc" }, "El monto final lo confirma el sistema. Se paga en caja al recoger."),
