@@ -99,7 +99,7 @@
 const CONFIG = {
   SUPABASE_URL: "https://ylarfmswevnkzpqqkklg.supabase.co",
   SUPABASE_KEY: "sb_publishable_tO34kGlfOe9z2WE1t_bgYw_iKWmOGBq", // clave pública (publishable/anon) de Supabase; NUNCA la de servicio
-  TURNSTILE_SITEKEY: "",          // clave pública de Cloudflare Turnstile (vacía = sin verificación, solo para pruebas)
+  TURNSTILE_SITEKEY: "0x4AAAAAAG7REbKQOpmvdxSE",          // clave pública de Cloudflare Turnstile (vacía = sin verificación, solo para pruebas)
   // [apertura, cierre] en minutos desde la medianoche, hora de Lima. 0 = domingo. 24*60 = medianoche.
   HORARIO: { 0: [13*60, 23*60], 1: [15*60, 23*60], 2: [12*60, 23*60], 3: [12*60, 23*60], 4: [12*60, 23*60], 5: [12*60, 24*60], 6: [12*60, 24*60] },
   MARGEN_CIERRE_MIN: 15,          // el último pedido se recibe 15 min antes de cerrar
